@@ -1,0 +1,8 @@
+exclude:
+  - server.mjs
+  - lib
+  - tests
+  - sql
+  - deploy
+  - package.json
+  - README.md

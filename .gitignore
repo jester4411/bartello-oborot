@@ -2,3 +2,8 @@
 *.txt
 .claude/
 .DS_Store
+.env
+.env.*
+node_modules/
+.runtime/
+__pycache__/

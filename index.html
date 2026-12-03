@@ -3,16 +3,23 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bartello — Отчёт по обороту</title>
-    <link rel="stylesheet" href="style.css?v=3">
+    <title>Bartello · Отчёты</title>
+    <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
     <div class="container">
         <header>
-            <h1>Bartello — Отчёт по обороту</h1>
-            <p class="subtitle">Загрузите месячный отчёт из админки Bartello для формирования сводной таблицы</p>
+            <h1>Bartello · Отчёты</h1>
+            <p class="subtitle">Оборот заведений и ежемесячный отчёт МТС</p>
         </header>
 
+        <nav class="report-navigation" aria-label="Разделы отчётов">
+            <button type="button" data-section="turnover" aria-pressed="true">Оборот</button>
+            <button type="button" data-section="mts" aria-pressed="false">Отчёт МТС</button>
+        </nav>
+
+        <section id="turnoverPanel" aria-label="Отчёт по обороту">
+        <p class="section-description">Загрузите месячный CSV из админки Bartello для формирования сводной таблицы.</p>
         <div id="dropZone" class="drop-zone">
             <div class="drop-zone__content">
                 <svg class="drop-zone__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -28,6 +35,7 @@
                 </label>
             </div>
         </div>
+
 
         <div id="loading" class="loading hidden">
             <div class="spinner"></div>
@@ -69,9 +77,55 @@
                 </table>
             </div>
         </div>
+        </section>
+
+        <section id="mtsPanel" aria-label="Отчёт МТС" hidden>
+            <div class="mts-intro">
+                <h2>Ежемесячный отчёт МТС</h2>
+                <p>Все заказы заведений МТС с рассчитанной комиссией, включая возвраты и депозиты.</p>
+            </div>
+            <form id="mtsLogin" class="mts-login" hidden>
+                <label for="mtsPassword">Пароль доступа к отчётам</label>
+                <div class="form-line">
+                    <input id="mtsPassword" type="password" autocomplete="current-password" required>
+                    <button class="btn-primary" type="submit">Войти</button>
+                </div>
+            </form>
+            <form id="mtsForm" class="mts-controls">
+                <div class="month-field">
+                    <label for="mtsMonth">Отчётный месяц</label>
+                    <input id="mtsMonth" type="month" required>
+                </div>
+                <button id="mtsGenerate" class="btn-primary" type="submit">Сформировать отчёт</button>
+                <button id="mtsDownload" class="btn-download" type="button" disabled>Скачать XLSX</button>
+            </form>
+            <p class="mts-rule">Ставка определяется оборотом всех заказов заведения с начала месяца. Новая ставка действует со следующего заказа после достижения порога.</p>
+            <p class="mts-note">Используются текущие настройки комиссий заведений.</p>
+            <div id="mtsStatus" class="mts-status" role="status" aria-live="polite"></div>
+            <div id="mtsError" class="error" role="alert" hidden></div>
+            <div id="mtsWarnings" class="mts-warnings" role="status" hidden></div>
+            <div id="mtsResults" class="results" hidden>
+                <div class="results__header mts-result-header">
+                    <div><h2 id="mtsTitle">Результат</h2><p id="mtsGenerated" class="mts-note"></p></div>
+                    <button id="mtsLogout" class="btn-secondary" type="button" hidden>Выйти</button>
+                </div>
+                <dl id="mtsSummary" class="mts-summary"></dl>
+                <div class="table-wrapper mts-table-wrapper" tabindex="0" aria-label="Заказы МТС, таблица с горизонтальной прокруткой">
+                    <table id="mtsTable"><thead><tr id="mtsHead"></tr></thead><tbody id="mtsBody"></tbody></table>
+                </div>
+                <div class="mts-pagination">
+                    <p id="mtsPageInfo"></p>
+                    <div>
+                        <button id="mtsPrevious" class="btn-secondary" type="button">Предыдущая</button>
+                        <button id="mtsNext" class="btn-secondary" type="button">Следующая</button>
+                    </div>
+                </div>
+            </div>
+        </section>
     </div>
 
     <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
     <script src="app.js?v=3"></script>
+    <script type="module" src="mts.js?v=2"></script>
 </body>
 </html>

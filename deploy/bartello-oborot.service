@@ -1,0 +1,24 @@
+[Unit]
+Description=Bartello monthly reports
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=bartello-oborot
+Group=bartello-oborot
+WorkingDirectory=/opt/bartello-oborot/current
+EnvironmentFile=/etc/bartello-oborot.env
+ExecStart=/opt/bartello-oborot/node/bin/node /opt/bartello-oborot/current/server.mjs
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+MemoryMax=256M
+CPUQuota=50%
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

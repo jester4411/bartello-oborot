@@ -226,6 +226,57 @@ tr.row-sub {
     display: none;
 }
 
+[hidden] { display: none !important; }
+
+/* Разделы отчётов и формирование отчёта МТС. */
+.report-navigation { display: flex; gap: 8px; margin-bottom: 24px; border-bottom: 1px solid #dfe3eb; padding-bottom: 12px; }
+.report-navigation button { border: 0; border-radius: 8px; background: transparent; padding: 12px 24px; font: inherit; font-weight: 600; color: #555b6d; cursor: pointer; }
+.report-navigation button[aria-pressed="true"] { background: #6c5ce7; color: white; }
+.section-description { margin-bottom: 16px; color: #636e72; }
+.mts-intro h2 { font-size: 24px; margin-bottom: 8px; }
+.mts-intro p { color: #555b6d; }
+.mts-controls, .form-line { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.mts-controls { margin: 24px 0 16px; padding: 20px; border-radius: 12px; background: white; border: 1px solid #e3e5ee; }
+.month-field { display: grid; gap: 6px; }
+.month-field label, .mts-login label { font-size: 14px; font-weight: 600; }
+.mts-controls input, .mts-login input { padding: 10px 12px; min-height: 44px; border: 1px solid #b2b8c5; border-radius: 8px; font: inherit; background: white; color: #1a1a2e; }
+.btn-primary, .btn-secondary { min-height: 44px; padding: 10px 20px; border-radius: 8px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.btn-primary { background: #6c5ce7; border: 1px solid #6c5ce7; color: white; }
+.btn-primary:hover { background: #5a4bd1; }
+.btn-secondary { background: white; color: #373253; border: 1px solid #b2b8c5; }
+.mts-controls .btn-download { min-height: 44px; font-size: 14px; }
+button:disabled { opacity: .5; cursor: default; }
+button:focus-visible, input:focus-visible, .mts-table-wrapper:focus-visible { outline: 3px solid #988bf0; outline-offset: 3px; }
+.mts-rule { font-size: 15px; color: #4a5060; max-width: 900px; }
+.mts-note { color: #626b7d; font-size: 14px; margin-top: 6px; }
+.mts-status { margin-top: 20px; color: #473b9e; font-size: 16px; }
+.mts-login { padding: 20px; background: #efedff; border: 1px solid #d7d1fc; border-radius: 12px; margin-top: 20px; }
+.mts-login .form-line { margin-top: 8px; }
+.mts-warnings { padding: 18px 20px; margin-top: 20px; color: #754200; border: 1px solid #e6b868; border-radius: 10px; background: #fff8e9; }
+.mts-warnings h3 { font-size: 17px; margin-bottom: 6px; }
+.mts-warnings ul { padding-left: 22px; margin-top: 8px; }
+.mts-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 20px; }
+.mts-summary > div { background: white; border: 1px solid #e3e5ee; border-radius: 10px; padding: 16px 20px; }
+.mts-summary dt { color: #626b7d; font-size: 14px; }
+.mts-summary dd { font-size: 26px; font-weight: 700; margin-top: 4px; color: #262041; }
+.mts-table-wrapper { max-height: 600px; border: 1px solid #e3e5ee; }
+#mtsTable { min-width: 1750px; font-size: 14px; }
+#mtsTable th { white-space: normal; min-width: 135px; }
+#mtsTable th:nth-child(3) { min-width: 210px; }
+#mtsTable td { vertical-align: top; }
+#mtsTable tr.mts-missing { background: #fff8e9; }
+.mts-pagination { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 16px; font-size: 14px; }
+.mts-pagination > div { display: flex; gap: 8px; }
+@media (max-width: 640px) {
+    .container { padding: 24px 14px; }
+    .mts-controls { align-items: stretch; }
+    .mts-controls > * { width: 100%; }
+    .mts-summary { gap: 8px; }
+    .mts-summary > div { padding: 12px; }
+    .mts-summary dd { font-size: 22px; }
+    .mts-pagination { align-items: flex-start; flex-direction: column; }
+}
+
 /* Заказы через Бартелло Лайт — своя ставка комиссии, показываем отдельно */
 .row-light td {
     color: #7c3aed;
