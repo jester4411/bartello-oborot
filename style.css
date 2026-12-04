@@ -229,7 +229,7 @@ tr.row-sub {
 [hidden] { display: none !important; }
 
 /* Разделы отчётов и формирование отчёта МТС. */
-.report-navigation { display: flex; gap: 8px; margin-bottom: 24px; border-bottom: 1px solid #dfe3eb; padding-bottom: 12px; }
+.report-navigation { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; border-bottom: 1px solid #dfe3eb; padding-bottom: 12px; }
 .report-navigation button { border: 0; border-radius: 8px; background: transparent; padding: 12px 24px; font: inherit; font-weight: 600; color: #555b6d; cursor: pointer; }
 .report-navigation button[aria-pressed="true"] { background: #6c5ce7; color: white; }
 .section-description { margin-bottom: 16px; color: #636e72; }

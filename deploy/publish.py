@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 RUNTIME = ROOT / '.runtime'
 RUNTIME.mkdir(mode=0o700, exist_ok=True)
 SSH = ['ssh', '-i', str(Path.home() / '.ssh/bartello_server_ed25519'),
-       '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10', '-o', 'StrictHostKeyChecking=yes',
+       '-o', 'BatchMode=yes', '-o', 'IdentitiesOnly=yes', '-o', 'ConnectTimeout=10', '-o', 'StrictHostKeyChecking=yes',
        '-o', 'ControlMaster=auto', '-o', 'ControlPersist=600',
        '-o', f'ControlPath={RUNTIME / "deploy-ssh"}', 'root@72.56.19.199']
 
@@ -43,7 +43,9 @@ if ss -ltnH '( sport = :8093 )' | head -1 | read -r line; then
 fi
 getent passwd bartello-oborot >/dev/null || useradd --system --home /opt/bartello-oborot --shell /usr/sbin/nologin bartello-oborot
 install -d -m 755 /opt/bartello-oborot/node/bin {release_path}
-install -m 755 /opt/bartello-jira-mcp/node/bin/node /opt/bartello-oborot/node/bin/node
+if ! cmp -s /opt/bartello-jira-mcp/node/bin/node /opt/bartello-oborot/node/bin/node; then
+    install -m 755 /opt/bartello-jira-mcp/node/bin/node /opt/bartello-oborot/node/bin/node
+fi
 /opt/bartello-oborot/node/bin/node -e 'if(Number(process.versions.node.split(".")[0])<22)process.exit(1)'
 ''')
 
@@ -76,6 +78,7 @@ remote("python3 -c 'import json,sys,os; d=json.load(sys.stdin); fd=os.open(\"/et
        json.dumps(environment).encode())
 
 print('Запуск отдельной службы отчётов', flush=True)
+previous_release = remote('readlink -f /opt/bartello-oborot/current || true')
 remote(f'''set -eu
 ln -sfn {release_path} /opt/bartello-oborot/current
 install -m 644 {release_path}/deploy/bartello-oborot.service /etc/systemd/system/bartello-oborot.service
@@ -84,7 +87,8 @@ systemctl enable --now bartello-oborot
 systemctl restart bartello-oborot
 ''')
 # Ждём готовность своего процесса, не перезапуская соседние службы.
-remote('''set -eu
+try:
+    remote('''set -eu
 for attempt in $(seq 1 20); do
     if curl --fail --silent --max-time 2 http://127.0.0.1:8093/api/session | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["requiresPassword"] and not d["authenticated"]' 2>/dev/null; then
         exit 0
@@ -93,6 +97,11 @@ for attempt in $(seq 1 20); do
 done
 exit 1
 ''', timeout=35)
+except Exception:
+    if previous_release.startswith('/opt/bartello-oborot/releases/') and previous_release != release_path:
+        remote(f'ln -sfn {previous_release} /opt/bartello-oborot/current && systemctl restart bartello-oborot')
+        print('Предыдущий релиз API восстановлен.', flush=True)
+    raise
 
 print('Подключение HTTPS в существующем nginx', flush=True)
 nginx_patch = r'''

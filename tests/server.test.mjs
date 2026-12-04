@@ -115,3 +115,15 @@ test('Служба запускается через символьную ссы
     });
     assert.equal((await fetch(url + '/api/session')).status, 200);
 });
+
+test('Театры защищены тем же входом, месяцы разных отчётов не смешиваются', async t => {
+    const protectedBase = await app(t, { password: 'a-test-password' });
+    assert.equal((await fetch(protectedBase + '/api/theaters-report?month=2026-10')).status, 401);
+    const base = await app(t, { metabase: {
+        report: async month => ({ kind: 'mts', month }), theatersReport: async month => ({ kind: 'theaters', month })
+    } });
+    const responses = await Promise.all(['/api/mts-report', '/api/theaters-report'].map(async route =>
+        (await fetch(base + route + '?month=2026-10')).json()));
+    assert.deepEqual(responses.map(value => value.kind), ['mts', 'theaters']);
+    assert.equal((await fetch(base + '/api/theaters-report?month=2026-13')).status, 400);
+});

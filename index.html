@@ -4,18 +4,19 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Bartello · Отчёты</title>
-    <link rel="stylesheet" href="style.css?v=4">
+    <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
     <div class="container">
         <header>
             <h1>Bartello · Отчёты</h1>
-            <p class="subtitle">Оборот заведений и ежемесячный отчёт МТС</p>
+            <p class="subtitle">Оборот заведений, отчёты МТС и театров</p>
         </header>
 
         <nav class="report-navigation" aria-label="Разделы отчётов">
             <button type="button" data-section="turnover" aria-pressed="true">Оборот</button>
             <button type="button" data-section="mts" aria-pressed="false">Отчёт МТС</button>
+            <button type="button" data-section="theaters" aria-pressed="false">Театры</button>
         </nav>
 
         <section id="turnoverPanel" aria-label="Отчёт по обороту">
@@ -81,8 +82,8 @@
 
         <section id="mtsPanel" aria-label="Отчёт МТС" hidden>
             <div class="mts-intro">
-                <h2>Ежемесячный отчёт МТС</h2>
-                <p>Все заказы заведений МТС с рассчитанной комиссией, включая возвраты и депозиты.</p>
+                <h2 id="reportHeading">Ежемесячный отчёт МТС</h2>
+                <p id="reportIntro">Все заказы заведений МТС с рассчитанной комиссией, включая возвраты и депозиты.</p>
             </div>
             <form id="mtsLogin" class="mts-login" hidden>
                 <label for="mtsPassword">Пароль доступа к отчётам</label>
@@ -99,18 +100,18 @@
                 <button id="mtsGenerate" class="btn-primary" type="submit">Сформировать отчёт</button>
                 <button id="mtsDownload" class="btn-download" type="button" disabled>Скачать XLSX</button>
             </form>
-            <p class="mts-rule">Ставка определяется оборотом всех заказов заведения с начала месяца. Новая ставка действует со следующего заказа после достижения порога.</p>
+            <p id="reportRule" class="mts-rule">Ставка определяется оборотом всех заказов заведения с начала месяца. Новая ставка действует со следующего заказа после достижения порога.</p>
             <p class="mts-note">Используются текущие настройки комиссий заведений.</p>
             <div id="mtsStatus" class="mts-status" role="status" aria-live="polite"></div>
             <div id="mtsError" class="error" role="alert" hidden></div>
             <div id="mtsWarnings" class="mts-warnings" role="status" hidden></div>
             <div id="mtsResults" class="results" hidden>
                 <div class="results__header mts-result-header">
-                    <div><h2 id="mtsTitle">Результат</h2><p id="mtsGenerated" class="mts-note"></p></div>
+                    <div><h2 id="mtsTitle">Результат</h2><p id="mtsGenerated" class="mts-note"></p><p id="mtsSources" class="mts-note" hidden></p></div>
                     <button id="mtsLogout" class="btn-secondary" type="button" hidden>Выйти</button>
                 </div>
                 <dl id="mtsSummary" class="mts-summary"></dl>
-                <div class="table-wrapper mts-table-wrapper" tabindex="0" aria-label="Заказы МТС, таблица с горизонтальной прокруткой">
+                <div id="mtsTableWrapper" class="table-wrapper mts-table-wrapper" tabindex="0" aria-label="Заказы МТС, таблица с горизонтальной прокруткой">
                     <table id="mtsTable"><thead><tr id="mtsHead"></tr></thead><tbody id="mtsBody"></tbody></table>
                 </div>
                 <div class="mts-pagination">
@@ -126,6 +127,6 @@
 
     <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
     <script src="app.js?v=3"></script>
-    <script type="module" src="mts.js?v=2"></script>
+    <script type="module" src="mts.js?v=3"></script>
 </body>
 </html>

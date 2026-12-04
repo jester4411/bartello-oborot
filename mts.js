@@ -1,4 +1,4 @@
-import { buildMtsWorkbook } from './mts-export.js';
+import { buildMtsWorkbook } from './mts-export.js?v=2';
 import { reportApiBase } from './report-config.js';
 
 const byId = id => document.getElementById(id);
@@ -11,6 +11,17 @@ const status = byId('mtsStatus');
 const sessionStorageKey = `bartello-oborot:${reportApiBase}:session`;
 let accessToken = sessionStorage.getItem(sessionStorageKey) || '';
 let report = null, page = 0, requiresPassword = false, busy = false;
+let mode = 'mts', requestNumber = 0, currentRequest = null;
+const modes = {
+    mts: { heading: 'Ежемесячный отчёт МТС', title: 'Отчёт МТС', endpoint: '/api/mts-report',
+        intro: 'Все заказы заведений МТС с рассчитанной комиссией, включая возвраты и депозиты.',
+        rule: 'Ставка определяется оборотом всех заказов заведения с начала месяца. Новая ставка действует со следующего заказа после достижения порога.',
+        filename: 'МТС_заведения', moneyColumns: [4, 5, 6, 8, 10] },
+    theaters: { heading: 'Ежемесячный отчёт по театрам', title: 'Театры', endpoint: '/api/theaters-report',
+        intro: 'Обычные и алкогольные заказы театральных площадок в одном файле. Алкогольные заказы отмечены буквой «А».',
+        rule: 'Ставка определяется общим оборотом обычных и алкогольных заказов площадки с начала месяца. Новая ставка действует со следующего заказа после достижения порога.',
+        filename: 'Театры', moneyColumns: [4, 5, 6, 9] }
+};
 const pageSize = 100;
 const money = new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const percent = new Intl.NumberFormat('ru-RU', { style: 'percent', maximumFractionDigits: 4 });
@@ -30,7 +41,10 @@ async function api(path, options = {}) {
         response = await fetch(`${reportApiBase}${path}`, { ...options,
             headers: { ...options.headers, ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) },
             credentials: 'same-origin', cache: 'no-store' });
-    } catch { throw new Error('Не удалось подключиться к сервису отчётов. Повторите попытку.'); }
+    } catch (error) {
+        if (error.name === 'AbortError') throw error;
+        throw new Error('Не удалось подключиться к сервису отчётов. Повторите попытку.');
+    }
     let data;
     try { data = await response.json(); }
     catch { throw new Error('Сервис отчётов недоступен. Проверьте, что открыта рабочая ссылка сервиса.'); }
@@ -54,25 +68,47 @@ async function checkSession() {
 }
 
 function selectSection(section) {
-    const mts = section === 'mts';
-    byId('turnoverPanel').hidden = mts;
-    byId('mtsPanel').hidden = !mts;
+    const isReport = Object.hasOwn(modes, section);
+    byId('turnoverPanel').hidden = isReport;
+    byId('mtsPanel').hidden = !isReport;
+    if (isReport) {
+        if (mode !== section) clearReport();
+        mode = section;
+        byId('reportHeading').textContent = modes[mode].heading;
+        byId('reportIntro').textContent = modes[mode].intro;
+        byId('reportRule').textContent = modes[mode].rule;
+        byId('mtsPanel').setAttribute('aria-label', modes[mode].title);
+        byId('mtsTableWrapper').setAttribute('aria-label', `${modes[mode].title}, таблица с горизонтальной прокруткой`);
+    }
     for (const button of document.querySelectorAll('[data-section]')) {
         button.setAttribute('aria-pressed', String(button.dataset.section === section));
     }
-    if (mts) checkSession();
+    if (isReport) checkSession();
 }
 
 for (const button of document.querySelectorAll('[data-section]')) {
     button.addEventListener('click', () => {
         const section = button.dataset.section;
-        history.replaceState(null, '', section === 'mts' ? '#mts' : '#turnover');
+        history.replaceState(null, '', `#${section}`);
         selectSection(section);
     });
 }
-if (location.hash === '#mts') selectSection('mts');
+if (Object.hasOwn(modes, location.hash.slice(1))) selectSection(location.hash.slice(1));
+
+function setBusy(value) {
+    busy = value;
+    generateButton.disabled = value;
+    monthInput.disabled = value;
+    byId('mtsLogout').disabled = value;
+    if (value) byId('mtsForm').setAttribute('aria-busy', 'true');
+    else byId('mtsForm').removeAttribute('aria-busy');
+}
 
 function clearReport() {
+    requestNumber++;
+    currentRequest?.abort();
+    currentRequest = null;
+    setBusy(false);
     report = null;
     downloadButton.disabled = true;
     byId('mtsResults').hidden = true;
@@ -117,25 +153,23 @@ byId('mtsForm').addEventListener('submit', async event => {
     const selectedMonth = monthInput.value;
     if (!/^20\d{2}-(0[1-9]|1[0-2])$/.test(selectedMonth)) { showError('Выберите отчётный месяц'); return; }
     clearReport();
-    busy = true;
-    generateButton.disabled = true;
-    monthInput.disabled = true;
-    byId('mtsLogout').disabled = true;
-    byId('mtsForm').setAttribute('aria-busy', 'true');
+    const selectedMode = mode, number = requestNumber;
+    currentRequest = new AbortController();
+    setBusy(true);
     status.textContent = 'Загружаем заказы и рассчитываем комиссию. Это может занять несколько минут…';
     try {
-        report = await api(`/api/mts-report?month=${encodeURIComponent(selectedMonth)}`);
+        const result = await api(`${modes[selectedMode].endpoint}?month=${encodeURIComponent(selectedMonth)}`, { signal: currentRequest.signal });
+        if (number !== requestNumber || mode !== selectedMode) return;
+        report = result;
         page = 0;
         renderReport();
         downloadButton.disabled = report.rows.length === 0;
         status.textContent = report.rows.length ? 'Отчёт готов.' : 'За выбранный месяц заказов нет.';
-    } catch (error) { status.textContent = ''; showError(error.message); }
+    } catch (error) {
+        if (number === requestNumber && error.name !== 'AbortError') { status.textContent = ''; showError(error.message); }
+    }
     finally {
-        busy = false;
-        generateButton.disabled = false;
-        monthInput.disabled = false;
-        byId('mtsLogout').disabled = false;
-        byId('mtsForm').removeAttribute('aria-busy');
+        if (number === requestNumber) { currentRequest = null; setBusy(false); }
     }
 });
 
@@ -151,7 +185,10 @@ function renderReport() {
     const [year, month] = report.month.split('-').map(Number);
     const label = new Intl.DateTimeFormat('ru-RU', { month: 'long', year: 'numeric', timeZone: 'Europe/Moscow' })
         .format(new Date(Date.UTC(year, month - 1, 15)));
-    byId('mtsTitle').textContent = `Отчёт МТС · ${label}`;
+    byId('mtsTitle').textContent = `${modes[mode].title} · ${label}`;
+    byId('mtsSources').hidden = mode !== 'theaters';
+    byId('mtsSources').textContent = mode === 'theaters'
+        ? `Обычных заказов: ${report.summary.regularRows.toLocaleString('ru-RU')} · Алкогольных: ${report.summary.alcoholRows.toLocaleString('ru-RU')}` : '';
     byId('mtsGenerated').textContent = `Сформирован ${new Intl.DateTimeFormat('ru-RU', {
         dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Moscow'
     }).format(new Date(report.generatedAt))} МСК`;
@@ -193,14 +230,14 @@ function renderPage() {
         if (row[6] === null || row[7] === null) tr.className = 'mts-missing';
         row.forEach((value, index) => {
             const text = value === null || value === undefined ? '' : index === 7 ? percent.format(value)
-                : [4, 5, 6, 8, 10].includes(index) && typeof value === 'number' ? money.format(value) : String(value);
+                : modes[mode].moneyColumns.includes(index) && typeof value === 'number' ? money.format(value) : String(value);
             appendText(tr, 'td', text, index >= 3 ? 'num' : '');
         });
         body.append(tr);
     }
     if (!report.rows.length) {
         const td = appendText(appendText(body, 'tr', ''), 'td', 'За выбранный месяц заказов нет.');
-        td.colSpan = 11;
+        td.colSpan = report.columns.length;
     }
     byId('mtsPageInfo').textContent = report.rows.length
         ? `Строки ${start + 1}–${Math.min(start + pageSize, report.rows.length)} из ${report.rows.length.toLocaleString('ru-RU')}` : '0 строк';
@@ -215,6 +252,6 @@ downloadButton.addEventListener('click', () => {
     if (!window.XLSX) { showError('Не удалось загрузить компонент Excel. Обновите страницу и повторите скачивание.'); return; }
     try {
         const workbook = buildMtsWorkbook(report, window.XLSX);
-        window.XLSX.writeFile(workbook, `МТС_заведения_${report.month}.xlsx`);
+        window.XLSX.writeFile(workbook, `${modes[mode].filename}_${report.month}.xlsx`);
     } catch { showError('Не удалось сохранить Excel. Повторите скачивание.'); }
 });

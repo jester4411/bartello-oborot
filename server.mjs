@@ -109,18 +109,21 @@ export function createApp({ metabase, password = '', secureCookies = false, allo
                     sessions.delete(sessionToken(req));
                     json(res, 200, {}, { 'Set-Cookie': `bartello_report=; HttpOnly; SameSite=Strict; Path=/api; Max-Age=0${secureCookies ? '; Secure' : ''}` }); return;
                 }
-                if (!authenticated(req)) { json(res, 401, { error: 'Для отчёта МТС требуется вход' }); return; }
-                if (url.pathname === '/api/mts-report' && req.method === 'GET') {
+                if (!authenticated(req)) { json(res, 401, { error: 'Для формирования отчётов требуется вход' }); return; }
+                if (['/api/mts-report', '/api/theaters-report'].includes(url.pathname) && req.method === 'GET') {
+                    const kind = url.pathname === '/api/theaters-report' ? 'theaters' : 'mts';
                     const month = url.searchParams.get('month');
                     try { monthBounds(month); }
                     catch (error) { json(res, 400, { error: error.message }); return; }
                     if (!metabase) { json(res, 503, { error: 'На сервере не настроен доступ к Metabase' }); return; }
-                    if (!pending.has(month)) {
+                    const key = `${kind}:${month}`;
+                    if (!pending.has(key)) {
                         if (pending.size >= 2) { json(res, 429, { error: 'Уже формируются другие отчёты. Повторите немного позже.' }); return; }
-                        const task = metabase.report(month).finally(() => pending.delete(month));
-                        pending.set(month, task);
+                        const task = (kind === 'theaters' ? metabase.theatersReport(month) : metabase.report(month))
+                            .finally(() => pending.delete(key));
+                        pending.set(key, task);
                     }
-                    json(res, 200, await pending.get(month)); return;
+                    json(res, 200, await pending.get(key)); return;
                 }
                 json(res, 404, { error: 'Запрос не найден' }); return;
             }
